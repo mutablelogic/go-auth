@@ -88,6 +88,7 @@ func Test_Challenge(t *testing.T) {
 		{`Basic realm="legacy", Bearer Resource_Metadata="https:\/\/auth.example\/metadata", scope="a,b"`},
 		{`Basic abc123==, Bearer resource_metadata="https://auth.example/metadata",scope="a,b"`},
 		{`Basic realm="legacy"`, `Bearer resource_metadata="https://auth.example/metadata", scope="a,b"`},
+		{`Basic realm="legacy", Bearer resource_metadata=https://auth.example/metadata, scope="a,b"`},
 	} {
 		header := http.Header{}
 		for _, value := range values {
@@ -101,6 +102,11 @@ func Test_Challenge(t *testing.T) {
 		assert.Equal(t, "a,b", challenge.Get("scope"), values)
 		assert.Empty(t, challenge.Get("realm"), "the Basic challenge's isn't the Bearer one's: %v", values)
 	}
+
+	// An unquoted value which isn't a token, such as a URL, is kept whole
+	header = http.Header{}
+	header.Set("WWW-Authenticate", `Bearer resource_metadata=https://mcp.example/.well-known/oauth-protected-resource/mcp`)
+	assert.Equal(t, "https://mcp.example/.well-known/oauth-protected-resource/mcp", httpclient.ParseChallenge(header).Get("resource_metadata"))
 
 	// And the first, without a Bearer one
 	header = http.Header{}
