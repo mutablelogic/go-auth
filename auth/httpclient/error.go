@@ -133,11 +133,9 @@ func parseChallenges(value string) []*AuthError {
 			if !p.done() && p.peek() == '"' {
 				param = p.quoted()
 			} else {
-				param = p.token()
-				for !p.done() && p.peek() == '=' {
-					// The rest of a token68, such as abc==
-					p.i++
-				}
+				// Unquoted, until a comma, or a space, so a value which
+				// should be quoted, but isn't, such as a URL, is kept whole
+				param = p.unquoted()
 			}
 			current.Params.Add(strings.ToLower(token), param)
 			continue
@@ -185,6 +183,18 @@ func (p *parser) skip(chars string) {
 func (p *parser) token() string {
 	start := p.i
 	for !p.done() && isTokenChar(p.peek()) {
+		p.i++
+	}
+	return p.s[start:p.i]
+}
+
+// unquoted reads an unquoted value, until a comma, or a space. HTTP says
+// it's a token, but some servers send values which aren't, such as
+// resource_metadata=https://example.com/..., which a token would end at
+// the colon of.
+func (p *parser) unquoted() string {
+	start := p.i
+	for !p.done() && strings.IndexByte(" \t,", p.peek()) < 0 {
 		p.i++
 	}
 	return p.s[start:p.i]
