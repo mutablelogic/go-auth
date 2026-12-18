@@ -318,18 +318,17 @@ func sameIssuer(metadata, issuer string) bool {
 	} else if metadata == issuer {
 		return true
 	}
-	m, r := rootOf(metadata), rootOf(issuer)
-	return m != "" && m == r
+	return isRoot(metadata) && isRoot(issuer) && strings.TrimSuffix(metadata, "/") == strings.TrimSuffix(issuer, "/")
 }
 
-// rootOf returns the URL, without its slash, when it's a host's, with no
-// path, but that slash, and no query, fragment, or user, or nothing
-func rootOf(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme == "" || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawPath != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.User != nil {
-		return ""
+// isRoot returns true when the URL is a host's, with no path, but a slash,
+// and no query, fragment, or user, even an empty one
+func isRoot(raw string) bool {
+	if strings.ContainsAny(raw, "?#") {
+		return false
 	}
-	return u.Scheme + "://" + u.Host
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme != "" && u.Host != "" && u.User == nil && (u.Path == "" || u.Path == "/") && u.RawPath == ""
 }
 
 // origin returns the URL's scheme, and host, or nothing, when it isn't one

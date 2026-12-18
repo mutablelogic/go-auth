@@ -63,6 +63,11 @@ func Test_SameIssuer(t *testing.T) {
 		{"https://auth.example.com/?a=1", "https://auth.example.com"},
 		{"https://auth.example.com/#a", "https://auth.example.com"},
 		{"https://user@auth.example.com/", "https://auth.example.com"},
+		{"https://auth.example.com/#", "https://auth.example.com"},
+		{"https://auth.example.com/?", "https://auth.example.com"},
+		{"HTTPS://auth.example.com/", "https://auth.example.com"},
+		{"https://AUTH.example.com/", "https://auth.example.com"},
+		{"https://auth.example.com//", "https://auth.example.com"},
 	} {
 		assert.False(t, sameIssuer(pair[0], pair[1]), pair)
 	}
