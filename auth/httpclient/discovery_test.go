@@ -46,6 +46,28 @@ func Test_WellKnown(t *testing.T) {
 	assert.Empty(t, origin("/mcp"))
 }
 
+func Test_SameIssuer(t *testing.T) {
+	// Exactly, or a host's, with or without its slash
+	assert.True(t, sameIssuer("https://auth.example.com/tenant", "https://auth.example.com/tenant"))
+	assert.True(t, sameIssuer("https://accounts.google.com", "https://accounts.google.com/"))
+	assert.True(t, sameIssuer("https://accounts.google.com/", "https://accounts.google.com"))
+
+	// Not a path's, with or without its slash, nor another host, scheme or
+	// port, or a host's with a query
+	for _, pair := range [][2]string{
+		{"", ""},
+		{"https://auth.example.com/tenant", "https://auth.example.com/tenant/"},
+		{"https://auth.example.com", "https://other.example.com/"},
+		{"http://auth.example.com", "https://auth.example.com/"},
+		{"https://auth.example.com:8443", "https://auth.example.com/"},
+		{"https://auth.example.com/?a=1", "https://auth.example.com"},
+		{"https://auth.example.com/#a", "https://auth.example.com"},
+		{"https://user@auth.example.com/", "https://auth.example.com"},
+	} {
+		assert.False(t, sameIssuer(pair[0], pair[1]), pair)
+	}
+}
+
 func Test_SameResource(t *testing.T) {
 	// The resource, apart from a slash at its end, its origin, or a parent
 	for _, metadata := range []string{
