@@ -308,10 +308,27 @@ func sameResource(metadata, resource string) bool {
 
 // sameIssuer returns true when the metadata's issuer is the issuer,
 // exactly, as RFC 8414 and OpenID Connect have it, as one with a slash at
-// its end can be another
+// its end can be another, apart from a host's, with or without its slash,
+// which are the same URL, as RFC 3986 has it, as Google's resources name
+// https://accounts.google.com/, whose metadata's is without it
 func sameIssuer(metadata, issuer string) bool {
 	metadata, issuer = strings.TrimSpace(metadata), strings.TrimSpace(issuer)
-	return metadata != "" && metadata == issuer
+	if metadata == "" {
+		return false
+	} else if metadata == issuer {
+		return true
+	}
+	return isRoot(metadata) && isRoot(issuer) && strings.TrimSuffix(metadata, "/") == strings.TrimSuffix(issuer, "/")
+}
+
+// isRoot returns true when the URL is a host's, with no path, but a slash,
+// and no query, fragment, or user, even an empty one
+func isRoot(raw string) bool {
+	if strings.ContainsAny(raw, "?#") {
+		return false
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme != "" && u.Host != "" && u.User == nil && (u.Path == "" || u.Path == "/") && u.RawPath == ""
 }
 
 // origin returns the URL's scheme, and host, or nothing, when it isn't one
